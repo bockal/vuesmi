@@ -1,4 +1,4 @@
-import { and, desc, eq, lt } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { ensureBookingRequestSchema } from "../../../../db/ensure-schema";
 import { getDb } from "../../../../db";
 import { bookingRequests } from "../../../../db/schema";
@@ -31,8 +31,6 @@ export async function GET(){
   await ensureBookingRequestSchema();
   if(!await ownerOr401())return Response.json({error:"Unauthorized"},{status:401});
   const db=getDb();
-  const cutoff=new Date(Date.now()-86_400_000).toISOString().slice(0,19).replace("T"," ");
-  await db.delete(bookingRequests).where(and(eq(bookingRequests.status,"declined"),lt(bookingRequests.createdAt,cutoff)));
   const rows=await db.select().from(bookingRequests).orderBy(desc(bookingRequests.createdAt));
   return Response.json({requests:rows});
 }
