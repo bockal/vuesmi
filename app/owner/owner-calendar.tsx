@@ -114,6 +114,17 @@ export default function OwnerCalendar(){
   }
   past.sort((a,b)=>b.departure.localeCompare(a.departure)||b.id-a.id);
 
+  // The checkout date is available again at the start of that Detroit day.
+  const pastBlocks=blocks.filter(b=>b.endDate<=today).sort((a,b)=>b.endDate.localeCompare(a.endDate)||b.id-a.id);
+  const upcomingBlocks=blocks.filter(b=>b.endDate>today).sort((a,b)=>a.startDate.localeCompare(b.startDate));
+
+  function renderBlock(b:Block){
+    return <article key={b.id}>
+      <div><strong>{b.label}</strong><span>{new Date(`${b.startDate}T12:00:00`).toLocaleDateString()} – {new Date(`${b.endDate}T12:00:00`).toLocaleDateString()}</span></div>
+      {b.endDate>today&&<button onClick={()=>remove(b.id)}>Remove</button>}
+    </article>;
+  }
+
   function renderBooking(r:Booking,archived:boolean){
     const deposit=requestedDeposit(r.quoteCents);
     const balance=r.quoteCents==null||deposit==null?null:Math.max(0,r.quoteCents-deposit);
@@ -176,10 +187,14 @@ export default function OwnerCalendar(){
         {upcoming.length===0?<p>No upcoming bookings or requests.</p>:upcoming.map(r=>renderBooking(r,false))}
       </div>
       <details>
-        <summary style={{cursor:"pointer"}}>Past bookings ({past.length})</summary>
+        <summary style={{cursor:"pointer"}}>Past bookings ({past.length}){pastBlocks.length>0&&` · Past blocked dates (${pastBlocks.length})`}</summary>
         <div className="requestList">
           {past.length===0?<p>No past bookings.</p>:past.map(r=>renderBooking(r,true))}
         </div>
+        {pastBlocks.length>0&&<section className="blockList">
+          <h2>Past blocked dates</h2>
+          {pastBlocks.map(renderBlock)}
+        </section>}
       </details>
     </section>
 
@@ -199,7 +214,7 @@ export default function OwnerCalendar(){
       </section>
       <section className="blockList">
         <h2>Upcoming blocked dates</h2>
-        {blocks.length===0?<p>No owner blocks yet.</p>:[...blocks].sort((a,b)=>a.startDate.localeCompare(b.startDate)).map(b=><article key={b.id}><div><strong>{b.label}</strong><span>{new Date(`${b.startDate}T12:00:00`).toLocaleDateString()} – {new Date(`${b.endDate}T12:00:00`).toLocaleDateString()}</span></div><button onClick={()=>remove(b.id)}>Remove</button></article>)}
+        {upcomingBlocks.length===0?<p>No upcoming blocked dates.</p>:upcomingBlocks.map(renderBlock)}
       </section>
     </div>
   </>;
